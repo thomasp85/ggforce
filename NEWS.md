@@ -1,5 +1,8 @@
 # ggforce (development version)
 
+* `shapeGrob()` now draws a regular polygon when the expansion and corner
+  radius both resolve to zero at draw time (#318)
+
 # ggforce 0.6.0
 
 * Fixed a bug in the enclosing ellipse calculation that could return a mirrored
