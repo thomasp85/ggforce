@@ -30,6 +30,15 @@
 #' @param show.area Should the zoom area be drawn below the data points on the
 #' full data panel? Defaults to `TRUE`.
 #'
+#' @param zoom.x.breaks,zoom.y.breaks Breaks for the zoomed x and y scales.
+#'   Supply a vector of break positions or a function that takes axis limits and
+#'   returns breaks. The default, `waiver()`, inherits the breaks from the full
+#'   data scale. `NULL` removes the breaks in the zoomed scale.
+#' @param zoom.x.labels,zoom.y.labels Labels for the zoomed x and y scales.
+#'   Supply a vector with one label per break or a function that takes breaks
+#'   and returns labels. The default, `waiver()`, inherits the labels from the
+#'   full data scale. `NULL` removes the labels in the zoomed scale.
+#'
 #' @inheritParams ggplot2::facet_wrap
 #'
 #' @family ggforce facets
@@ -62,13 +71,26 @@
 #'   geom_point() +
 #'   facet_zoom(xlim = c(2, 4))
 #'
+#' # Use monthly labels in the context and weekly labels in the date zoom
+#' days <- seq(as.Date('2024-01-01'), as.Date('2024-12-31'), by = 'day')
+#' ggplot(data.frame(day = days, value = seq_along(days)), aes(day, value)) +
+#'   geom_point() +
+#'   scale_x_date(date_breaks = '1 month', date_labels = '%b\n%Y') +
+#'   facet_zoom(
+#'     xlim = as.Date(c('2024-06-01', '2024-06-20')),
+#'     zoom.x.breaks = scales::breaks_width('1 week'),
+#'     zoom.x.labels = function(day) format(day, '%b %d')
+#'   )
+#'
 #' # Selectively show data in the zoom panel
 #' ggplot(iris, aes(Petal.Length, Petal.Width, colour = Species)) +
 #'   geom_point() +
 #'   facet_zoom(x = Species == 'versicolor', zoom.data = Species == 'versicolor')
 facet_zoom <- function(x, y, xy, zoom.data, xlim = NULL, ylim = NULL,
                        split = FALSE, horizontal = TRUE, zoom.size = 2,
-                       show.area = TRUE, shrink = TRUE) {
+                       show.area = TRUE, shrink = TRUE,
+                       zoom.x.breaks = waiver(), zoom.y.breaks = waiver(),
+                       zoom.x.labels = waiver(), zoom.y.labels = waiver()) {
   x <- if (missing(x)) if (missing(xy)) NULL else enquo(xy) else enquo(x)
   y <- if (missing(y)) if (missing(xy)) NULL else enquo(xy) else enquo(y)
   zoom.data <- if (missing(zoom.data)) NULL else enquo(zoom.data)
@@ -82,7 +104,9 @@ facet_zoom <- function(x, y, xy, zoom.data, xlim = NULL, ylim = NULL,
     params = list(
       x = x, y = y, xlim = xlim, ylim = ylim, split = split,
       zoom.data = zoom.data, zoom.size = zoom.size, show.area = show.area,
-      horizontal = horizontal
+      horizontal = horizontal,
+      zoom.x = list(breaks = zoom.x.breaks, labels = zoom.x.labels),
+      zoom.y = list(breaks = zoom.y.breaks, labels = zoom.y.labels)
     )
   )
 }
@@ -108,6 +132,24 @@ FacetZoom <- ggproto('FacetZoom', Facet,
     }
     layout$PANEL <- seq_len(nrow(layout))
     layout
+  },
+  init_scales = function(self, layout, x_scale = NULL, y_scale = NULL, params) {
+    scales <- ggproto_parent(Facet, self)$init_scales(layout, x_scale, y_scale, params)
+    for (axis in c('x', 'y')) {
+      settings <- params[[paste0('zoom.', axis)]]
+      if (length(scales[[axis]]) < 2L || is.null(settings)) next
+
+      zoom_scale <- scales[[axis]][[2L]]
+      for (setting in names(settings)) {
+        value <- settings[[setting]]
+        if (is.waive(value)) next
+        if (is_formula(value, lhs = FALSE) && !inherits(value, 'call')) {
+          value <- as_function(value)
+        }
+        zoom_scale[[setting]] <- value
+      }
+    }
+    scales
   },
   map_data = function(data, layout, params) {
     if (empty(data)) {
@@ -224,6 +266,8 @@ FacetZoom <- ggproto('FacetZoom', Facet,
 
     if ('full' %in% layout$name && !params$split) {
       panelGrobs <- panelGrobs[c(1, 4)]
+      axes$x <- axes$x[c(1, 4)]
+      axes$y <- axes$y[c(1, 4)]
     }
 
     if ('y' %in% layout$name) {
