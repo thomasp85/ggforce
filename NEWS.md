@@ -1,5 +1,8 @@
 # ggforce (development version)
 
+* `facet_zoom()` supports separate axis breaks and labels for zoomed scales
+  (#346).
+
 # ggforce 0.6.0
 
 * Fixed a bug in the enclosing ellipse calculation that could return a mirrored

@@ -15,7 +15,11 @@ facet_zoom(
   horizontal = TRUE,
   zoom.size = 2,
   show.area = TRUE,
-  shrink = TRUE
+  shrink = TRUE,
+  zoom.x.breaks = waiver(),
+  zoom.y.breaks = waiver(),
+  zoom.x.labels = waiver(),
+  zoom.y.labels = waiver()
 )
 }
 \arguments{
@@ -46,6 +50,16 @@ full data panel? Defaults to \code{TRUE}.}
 \item{shrink}{If \code{TRUE}, will shrink scales to fit output of
 statistics, not raw data. If \code{FALSE}, will be range of raw data
 before statistical summary.}
+
+\item{zoom.x.breaks, zoom.y.breaks}{Breaks for the zoomed x and y scales.
+Supply a vector of break positions or a function that takes axis limits and
+returns breaks. The default, \code{waiver()}, inherits the breaks from the full
+data scale. \code{NULL} removes the breaks in the zoomed scale.}
+
+\item{zoom.x.labels, zoom.y.labels}{Labels for the zoomed x and y scales.
+Supply a vector with one label per break or a function that takes breaks
+and returns labels. The default, \code{waiver()}, inherits the labels from the
+full data scale. \code{NULL} removes the labels in the zoomed scale.}
 }
 \description{
 This facetting provides the means to zoom in on a subset of the data, while
@@ -79,6 +93,17 @@ ggplot(iris, aes(Petal.Length, Petal.Width, colour = Species)) +
 ggplot(iris, aes(Petal.Length, Petal.Width, colour = Species)) +
   geom_point() +
   facet_zoom(xlim = c(2, 4))
+
+# Use monthly labels in the context and weekly labels in the date zoom
+days <- seq(as.Date('2024-01-01'), as.Date('2024-12-31'), by = 'day')
+ggplot(data.frame(day = days, value = seq_along(days)), aes(day, value)) +
+  geom_point() +
+  scale_x_date(date_breaks = '1 month', date_labels = '\%b\n\%Y') +
+  facet_zoom(
+    xlim = as.Date(c('2024-06-01', '2024-06-20')),
+    zoom.x.breaks = scales::breaks_width('1 week'),
+    zoom.x.labels = function(day) format(day, '\%b \%d')
+  )
 
 # Selectively show data in the zoom panel
 ggplot(iris, aes(Petal.Length, Petal.Width, colour = Species)) +
