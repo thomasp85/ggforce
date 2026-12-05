@@ -78,6 +78,7 @@ reference:
       - facet_row
       - facet_wrap_paginate
       - facet_grid_paginate
+      - set_facet_page
       - facet_stereo
   - title: "Scales"
     desc: >
