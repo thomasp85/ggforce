@@ -1,5 +1,7 @@
 # ggforce (development version)
 
+* Added `draw_key_circle()` for circular legend keys in `geom_circle()` (#267).
+
 # ggforce 0.6.0
 
 * Fixed a bug in the enclosing ellipse calculation that could return a mirrored

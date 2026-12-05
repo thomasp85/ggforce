@@ -173,6 +173,11 @@ bold):
 }
 }
 
+\section{Legend keys}{
+
+Pass \code{\link[=draw_key_circle]{draw_key_circle()}} as \code{key_glyph} to draw circles in the legend.
+}
+
 \section{Computed variables}{
 
 
