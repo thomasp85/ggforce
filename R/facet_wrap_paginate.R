@@ -61,7 +61,7 @@ facet_wrap_paginate <- function(facets, nrow = NULL, ncol = NULL,
 #' @rdname ggforce-extensions
 #' @format NULL
 #' @usage NULL
-#' @importFrom gtable gtable_add_rows gtable_add_cols
+#' @importFrom gtable gtable_add_rows gtable_add_cols gtable_add_grob
 #' @export
 FacetWrapPaginate <- ggproto('FacetWrapPaginate', FacetWrap,
   setup_params = function(data, params) {
@@ -145,6 +145,12 @@ FacetWrapPaginate <- ggproto('FacetWrapPaginate', FacetWrap,
           table <- gtable_add_cols(table, min(table$widths[axis_r_cols]) * missing_cols)
         }
       }
+      # Include the reserved width when ggplot2 aligns titles to the panel area.
+      table <- gtable_add_grob(table, zeroGrob(),
+        t = min(panel_rows(table)$t),
+        l = ncol(table),
+        name = "panel-empty"
+      )
     }
     table
   }
