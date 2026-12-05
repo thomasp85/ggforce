@@ -64,6 +64,7 @@ export(StatSina)
 export(StatSpiro)
 export(StatVoronoiSegment)
 export(StatVoronoiTile)
+export(draw_key_circle)
 export(facet_col)
 export(facet_grid_paginate)
 export(facet_matrix)
@@ -170,6 +171,7 @@ importFrom(grid,
   arcCurvature,
   bezierGrob,
   childNames,
+  circleGrob,
   convertHeight,
   convertUnit,
   convertWidth,
@@ -193,6 +195,7 @@ importFrom(grid,
   setChildren,
   unit,
   unit.c,
+  unit.pmax,
   xsplineGrob
 )
 importFrom(gtable,

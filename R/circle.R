@@ -28,6 +28,9 @@ NULL
 #' - alpha
 #' - lineend
 #'
+#' @section Legend keys:
+#' Pass [draw_key_circle()] as `key_glyph` to draw circles in the legend.
+#'
 #' @section Computed variables:
 #'
 #' \describe{
@@ -109,4 +112,29 @@ geom_circle <- function(mapping = NULL, data = NULL, stat = 'circle',
     position = position, show.legend = show.legend, inherit.aes = inherit.aes,
     params = list2(n = n, na.rm = na.rm, ...)
   )
+}
+
+#' Draw a circular legend key
+#'
+#' Use `key_glyph = draw_key_circle` in [geom_circle()] to draw a circular
+#' key using the layer's fill and outline aesthetics.
+#'
+#' @inheritParams ggplot2::draw_key_polygon
+#' @return A circle grob for the legend.
+#' @export
+#' @importFrom grid circleGrob unit.pmax
+#' @examples
+#' circles <- data.frame(x = c(1, 2), y = 1, group = c("A", "B"))
+#' ggplot(circles) +
+#'   geom_circle(aes(x0 = x, y0 = y, r = 0.4, fill = group),
+#'               key_glyph = draw_key_circle) +
+#'   coord_fixed()
+draw_key_circle <- function(data, params, size) {
+  key <- draw_key_polygon(data, params, size)
+  padding <- unit((key$gp$lwd %||% 0) / (2 * .pt), 'mm')
+  radius <- unit.pmax(unit(0, 'mm'), unit(0.5, 'snpc') - padding)
+  circle <- circleGrob(r = radius, gp = key$gp)
+  attr(circle, 'width') <- attr(key, 'width')
+  attr(circle, 'height') <- attr(key, 'height')
+  circle
 }
