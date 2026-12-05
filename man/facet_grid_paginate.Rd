@@ -98,7 +98,7 @@ ggplot(diamonds) +
 }
 \seealso{
 \code{\link[=n_pages]{n_pages()}} to compute the total number of pages in a paginated
-faceted plot
+faceted plot, and \code{\link[=paginate_data_map]{paginate_data_map()}} to look up individual pages.
 
 Other ggforce facets:
 \code{\link[=facet_stereo]{facet_stereo()}},
