@@ -15,7 +15,7 @@
 #'
 #' @family ggforce facets
 #' @seealso [n_pages()] to compute the total number of pages in a paginated
-#' faceted plot
+#' faceted plot, and [paginate_data_map()] to look up individual pages.
 #'
 #' @export
 #' @importFrom utils packageVersion
@@ -76,12 +76,11 @@ FacetWrapPaginate <- ggproto('FacetWrapPaginate', FacetWrap,
   },
   compute_layout = function(data, params) {
     layout <- FacetWrap$compute_layout(data, params)
-    layout$page <- ceiling(layout$ROW / params$max_rows)
-    layout
+    set_facet_pages(layout, ceiling(layout$ROW / params$max_rows))
   },
   draw_panels = function(panels, layout, x_scales, y_scales, ranges, coord, data,
                          theme, params) {
-    include <- which(layout$page == params$page)
+    include <- which(layout[[facet_page_column(layout)]] == params$page)
     panels <- panels[include]
     ranges <- ranges[include]
     layout <- layout[include, , drop = FALSE]
@@ -160,9 +159,8 @@ FacetWrapPaginate <- ggproto('FacetWrapPaginate', FacetWrap,
 #' @param plot A ggplot object using either facet_wrap_paginate or
 #' facet_grid_paginate
 #'
-#' @return If the plot uses  using either facet_wrap_paginate or
-#' facet_grid_paginate it returns the total number of pages. Otherwise it
-#' returns NULL
+#' @return The total number of pages, or NULL if the plot is not paginated.
+#' @seealso [paginate_data_map()] to look up the page for each facet.
 #'
 #' @export
 #'
@@ -172,14 +170,51 @@ FacetWrapPaginate <- ggproto('FacetWrapPaginate', FacetWrap,
 #'   facet_wrap_paginate(~ cut:clarity, ncol = 3, nrow = 3, page = 1)
 #' n_pages(p)
 n_pages <- function(plot) {
-  if (utils::packageVersion('ggplot2') <= '2.2.1') {
-    page <- ggplot_build(plot)$layout$panel_layout$page
-  } else {
-    page <- ggplot_build(plot)$layout$layout$page
+  map <- paginate_data_map(plot)
+  if (!is.null(map)) {
+    max(map[[1L]])
   }
-  if (!is.null(page)) {
-    max(page)
-  } else {
-    NULL
+}
+
+#' Look up the page for each facet in a paginated plot
+#'
+#' The returned mapping covers all panels, regardless of the page selected
+#' when the facet was created. The function builds the plot to compute the
+#' layout.
+#'
+#' @inheritParams n_pages
+#' @return A data frame with one row per panel. The first column is the page
+#'   number, followed by the faceting variables. If a variable is named
+#'   `page`, the page-number column has a unique suffix such as `page.1`.
+#'   Returns `NULL` if the plot is not paginated.
+#' @seealso [n_pages()] to count the pages.
+#' @export
+#'
+#' @examples
+#' p <- ggplot(mtcars, aes(disp, hp)) +
+#'   geom_point() +
+#'   facet_wrap_paginate(~cyl, nrow = 1, ncol = 2)
+#' paginate_data_map(p)
+paginate_data_map <- function(plot) {
+  if (!inherits(plot, 'ggplot')) {
+    cli::cli_abort("{.arg plot} must be a {.cls ggplot} object.")
   }
+  if (!inherits(plot$facet, c('FacetWrapPaginate', 'FacetGridPaginate'))) {
+    return(NULL)
+  }
+  layout <- ggplot_build(plot)$layout$layout
+  map <- layout[c(facet_page_column(layout), plot$facet$vars())]
+  rownames(map) <- NULL
+  map
+}
+
+set_facet_pages <- function(layout, page) {
+  column <- utils::tail(make.unique(c(names(layout), 'page')), 1L)
+  layout[[column]] <- page
+  attr(layout, 'ggforce_page_column') <- column
+  layout
+}
+
+facet_page_column <- function(layout) {
+  attr(layout, 'ggforce_page_column', exact = TRUE)
 }

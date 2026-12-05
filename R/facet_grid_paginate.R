@@ -17,7 +17,7 @@
 #'
 #' @family ggforce facets
 #' @seealso [n_pages()] to compute the total number of pages in a paginated
-#' faceted plot
+#' faceted plot, and [paginate_data_map()] to look up individual pages.
 #'
 #' @export
 #'
@@ -62,12 +62,11 @@ FacetGridPaginate <- ggproto('FacetGridPaginate', FacetGrid,
     bin_layout <- matrix(seq_len(max(row_bin) * max(col_bin)),
       nrow = max(row_bin), byrow = params$byrow
     )
-    layout$page <- bin_layout[(col_bin - 1) * nrow(bin_layout) + row_bin]
-    layout
+    set_facet_pages(layout, bin_layout[(col_bin - 1) * nrow(bin_layout) + row_bin])
   },
   draw_panels = function(panels, layout, x_scales, y_scales, ranges, coord, data,
                          theme, params) {
-    include <- which(layout$page == params$page)
+    include <- which(layout[[facet_page_column(layout)]] == params$page)
     panels <- panels[include]
     ranges <- ranges[include]
     layout <- layout[include, , drop = FALSE]

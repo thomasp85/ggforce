@@ -11,9 +11,7 @@ n_pages(plot)
 facet_grid_paginate}
 }
 \value{
-If the plot uses  using either facet_wrap_paginate or
-facet_grid_paginate it returns the total number of pages. Otherwise it
-returns NULL
+The total number of pages, or NULL if the plot is not paginated.
 }
 \description{
 This is a simple helper that returns the number of pages it takes to plot all
@@ -26,4 +24,7 @@ p <- ggplot(diamonds) +
   geom_point(aes(carat, price), alpha = 0.1) +
   facet_wrap_paginate(~ cut:clarity, ncol = 3, nrow = 3, page = 1)
 n_pages(p)
+}
+\seealso{
+\code{\link[=paginate_data_map]{paginate_data_map()}} to look up the page for each facet.
 }
