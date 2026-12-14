@@ -21,7 +21,8 @@ stat_parallel_sets(
   orientation = NA,
   show.legend = NA,
   inherit.aes = TRUE,
-  ...
+  ...,
+  align = "bottom"
 )
 
 geom_parallel_sets(
@@ -51,7 +52,8 @@ stat_parallel_sets_axes(
   orientation = NA,
   show.legend = NA,
   inherit.aes = TRUE,
-  ...
+  ...,
+  align = "bottom"
 )
 
 geom_parallel_sets_axes(
@@ -186,6 +188,10 @@ lists which parameters it can accept.
 \link[ggplot2:draw_key]{key glyphs}, to change the display of the layer in the legend.
 }}
 
+\item{align}{Align the sets at their \code{"bottom"} (default), \code{"middle"}, or
+\code{"top"} along the stack direction. Use the same alignment for the ribbons,
+axes, and labels.}
+
 \item{stat}{The statistical transformation to use on the data for this layer.
 When using a \verb{geom_*()} function to construct a layer, the \code{stat}
 argument can be used to override the default coupling between geoms and
@@ -255,6 +261,13 @@ ggplot(data, aes(x, id = id, split = y, value = value)) +
   geom_parallel_sets(aes(fill = Sex), alpha = 0.3, axis.width = 0.1) +
   geom_parallel_sets_axes(axis.width = 0.1) +
   geom_parallel_sets_labels(colour = 'white')
+
+# Align the sets at their middle
+ggplot(data, aes(x, id = id, split = y, value = value)) +
+  geom_parallel_sets(aes(fill = Sex), alpha = 0.3, axis.width = 0.1,
+                     align = 'middle') +
+  geom_parallel_sets_axes(axis.width = 0.1, align = 'middle') +
+  geom_parallel_sets_labels(colour = 'white', align = 'middle')
 
 # Use nudge_x to offset and hjust = 0 to left-justify label
 ggplot(data, aes(x, id = id, split = y, value = value)) +
