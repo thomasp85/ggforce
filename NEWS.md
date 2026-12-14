@@ -1,5 +1,8 @@
 # ggforce (development version)
 
+* Parallel sets can now be aligned at their middle or top using `align`
+  in the ribbon, axis, and label layers (#355).
+
 # ggforce 0.6.0
 
 * Fixed a bug in the enclosing ellipse calculation that could return a mirrored

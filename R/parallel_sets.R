@@ -33,6 +33,9 @@
 #'
 #' @inheritParams geom_diagonal_wide
 #' @param sep The proportional separation between categories within a variable
+#' @param align Align the sets at their `"bottom"` (default), `"middle"`, or
+#'   `"top"` along the stack direction. Use the same alignment for the ribbons,
+#'   axes, and labels.
 #' @param axis.width The width of the area around each variable axis
 #' @param angle The angle of the axis label text
 #' @param nudge_x,nudge_y Horizontal and vertical adjustment to nudge labels by.
@@ -53,6 +56,13 @@
 #'   geom_parallel_sets(aes(fill = Sex), alpha = 0.3, axis.width = 0.1) +
 #'   geom_parallel_sets_axes(axis.width = 0.1) +
 #'   geom_parallel_sets_labels(colour = 'white')
+#'
+#' # Align the sets at their middle
+#' ggplot(data, aes(x, id = id, split = y, value = value)) +
+#'   geom_parallel_sets(aes(fill = Sex), alpha = 0.3, axis.width = 0.1,
+#'                      align = 'middle') +
+#'   geom_parallel_sets_axes(axis.width = 0.1, align = 'middle') +
+#'   geom_parallel_sets_labels(colour = 'white', align = 'middle')
 #'
 #' # Use nudge_x to offset and hjust = 0 to left-justify label
 #' ggplot(data, aes(x, id = id, split = y, value = value)) +
@@ -80,7 +90,7 @@ StatParallelSets <- ggproto('StatParallelSets', Stat,
     data
   },
   compute_panel = function(data, scales, sep = 0.05, strength = 0.5, n = 100,
-                           axis.width = 0, flipped_aes = FALSE) {
+                           axis.width = 0, flipped_aes = FALSE, align = 'bottom') {
     data <- flip_data(data, flipped_aes)
     data <- remove_group(data)
     data <- complete_data(data)
@@ -93,7 +103,7 @@ StatParallelSets <- ggproto('StatParallelSets', Stat,
       )
     )
     # Calculate axis sizes
-    data_axes <- sankey_axis_data(data, sep)
+    data_axes <- sankey_axis_data(data, sep, align)
 
     # Calculate diagonals
     diagonals <- sankey_diag_data(data, data_axes, data_groups, axis.width)
@@ -103,7 +113,7 @@ StatParallelSets <- ggproto('StatParallelSets', Stat,
     StatDiagonalWide$compute_panel(diagonals, scales, strength, n, flipped_aes)
   },
   required_aes = c('x|y', 'id', 'split', 'value'),
-  extra_params = c('na.rm', 'n', 'sep', 'strength', 'axis.width', 'orientation')
+  extra_params = c('na.rm', 'n', 'sep', 'strength', 'axis.width', 'orientation', 'align')
 )
 #' @rdname geom_parallel_sets
 #' @export
@@ -111,13 +121,13 @@ stat_parallel_sets <- function(mapping = NULL, data = NULL, geom = 'shape',
                                position = 'identity', n = 100, strength = 0.5,
                                sep = 0.05, axis.width = 0, na.rm = FALSE,
                                orientation = NA, show.legend = NA,
-                               inherit.aes = TRUE, ...) {
+                               inherit.aes = TRUE, ..., align = 'bottom') {
   layer(
     stat = StatParallelSets, data = data, mapping = mapping, geom = geom,
     position = position, show.legend = show.legend, inherit.aes = inherit.aes,
     params = list2(
       na.rm = na.rm, orientation = orientation, n = n, strength = strength,
-      sep = sep, axis.width = axis.width, ...
+      sep = sep, axis.width = axis.width, align = align, ...
     )
   )
 }
@@ -155,13 +165,14 @@ StatParallelSetsAxes <- ggproto('StatParallelSetsAxes', Stat,
     data$flipped_aes <- params$flipped_aes
     data
   },
-  compute_panel = function(data, scales, sep = 0.05, axis.width = 0, flipped_aes = FALSE) {
+  compute_panel = function(data, scales, sep = 0.05, axis.width = 0,
+                           flipped_aes = FALSE, align = 'bottom') {
     data <- flip_data(data, flipped_aes)
     split_levels <- levels(data$split)
     data <- remove_group(data)
     data <- complete_data(data, FALSE)
     # Calculate axis sizes
-    data_axes <- sankey_axis_data(data, sep)
+    data_axes <- sankey_axis_data(data, sep, align)
     data_axes <- data_axes[data_axes$split != '.ggforce_missing', ]
     cols <- c('x', 'split', 'colour', 'color', 'fill', 'size', 'linewidth',
               'alpha', 'linetype')
@@ -182,7 +193,7 @@ StatParallelSetsAxes <- ggproto('StatParallelSetsAxes', Stat,
     flip_data(data, flipped_aes)
   },
   required_aes = c('x|y', 'id', 'split', 'value'),
-  extra_params = c('na.rm', 'sep', 'orientation')
+  extra_params = c('na.rm', 'sep', 'orientation', 'align')
 )
 #' @rdname geom_parallel_sets
 #' @export
@@ -191,12 +202,12 @@ stat_parallel_sets_axes <- function(mapping = NULL, data = NULL,
                                     position = 'identity', sep = 0.05,
                                     axis.width = 0, na.rm = FALSE,
                                     orientation = NA, show.legend = NA,
-                                    inherit.aes = TRUE, ...) {
+                                    inherit.aes = TRUE, ..., align = 'bottom') {
   layer(
     stat = StatParallelSetsAxes, data = data, mapping = mapping, geom = geom,
     position = position, show.legend = show.legend, inherit.aes = inherit.aes,
     params = list2(na.rm = na.rm, orientation = orientation, sep = sep,
-                  axis.width = axis.width, ...)
+                  axis.width = axis.width, align = align, ...)
   )
 }
 #' @rdname ggforce-extensions
@@ -323,8 +334,9 @@ complete_data <- function(data, check_id = TRUE) {
   data[order(data$x, data$id), ]
 }
 
-sankey_axis_data <- function(data, sep) {
-  vec_rbind(!!!lapply(split(data, data$x), function(d) {
+sankey_axis_data <- function(data, sep, align = 'bottom') {
+  align <- match.arg(align, c('bottom', 'middle', 'top'))
+  axes <- lapply(split(data, data$x), function(d) {
     splits <- split(d$value, as.character(d$split))
     splits <- splits[rev(order(match(names(splits), levels(d$split))))]
     d <- data_frame0(
@@ -336,7 +348,26 @@ sankey_axis_data <- function(data, sep) {
     d$ymax <- (seq_len(nrow(d)) - 1) * sep + cumsum(d$value)
     d$ymin <- d$ymax - d$value
     d
-  }))
+  })
+  if (length(axes) > 1L && align != 'bottom') {
+    anchors <- vapply(axes, function(d) {
+      # Missing splits connect ribbons but are not drawn as axis segments.
+      visible <- d$split != '.ggforce_missing'
+      if (!any(visible)) return(NA_real_)
+      top <- max(d$ymax[visible])
+      if (align == 'top') top else (min(d$ymin[visible]) + top) / 2
+    }, numeric(1))
+    visible_axes <- !is.na(anchors)
+    if (sum(visible_axes) > 1L) {
+      anchors <- anchors[visible_axes]
+      axes[visible_axes] <- Map(function(d, offset) {
+        d$ymin <- d$ymin + offset
+        d$ymax <- d$ymax + offset
+        d
+      }, axes[visible_axes], max(anchors) - anchors)
+    }
+  }
+  vec_rbind(!!!axes)
 }
 
 sankey_diag_data <- function(data, axes_data, groups, axis.width) {
