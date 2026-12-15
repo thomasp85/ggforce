@@ -61,7 +61,9 @@ specified directly to appear at that position. Putting e.g. \code{layer.diag = 2
 will make the second layer appear on the diagonal as well as remove that
 layer from any position that has \code{NULL}. Using \code{TRUE} will put all layers at
 that position, and using \code{FALSE} will conversely remove all layers. These
-settings will only have an effect if the grid is symmetric.}
+settings will only have an effect if the grid is symmetric. When both the
+diagonal and one triangle are disabled, any empty outer row and column are
+omitted.}
 
 \item{layer.continuous, layer.discrete, layer.mixed}{As above, but instead of
 referencing panel positions it references the combination of position scales

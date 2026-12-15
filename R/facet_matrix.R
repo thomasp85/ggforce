@@ -27,7 +27,9 @@
 #' will make the second layer appear on the diagonal as well as remove that
 #' layer from any position that has `NULL`. Using `TRUE` will put all layers at
 #' that position, and using `FALSE` will conversely remove all layers. These
-#' settings will only have an effect if the grid is symmetric.
+#' settings will only have an effect if the grid is symmetric. When both the
+#' diagonal and one triangle are disabled, any empty outer row and column are
+#' omitted.
 #' @param layer.continuous,layer.discrete,layer.mixed As above, but instead of
 #' referencing panel positions it references the combination of position scales
 #' in the panel. Continuous panels have both a continuous x and y axis, discrete
@@ -182,6 +184,19 @@ FacetMatrix <- ggproto('FacetMatrix', FacetGrid,
       layout$panel_pos <- 'lower'
       layout$panel_pos[diag(mat_ind)] <- 'diagonal'
       layout$panel_pos[mat_ind[upper.tri(mat_ind)]] <- 'upper'
+      if (is_false(params$layer.diag) &&
+          xor(is_false(params$layer.lower), is_false(params$layer.upper))) {
+        active <- layout$panel_pos %in% unlist(params$layer_pos, use.names = FALSE)
+        if (any(active)) {
+          rows <- layout$ROW %in% layout$ROW[active]
+          cols <- layout$COL %in% layout$COL[active]
+          layout <- layout[rows & cols, , drop = FALSE]
+          layout$ROW <- match(layout$ROW, unique(layout$ROW))
+          layout$COL <- match(layout$COL, unique(layout$COL))
+          layout$PANEL <- factor(seq_len(nrow(layout)))
+          rownames(layout) <- NULL
+        }
+      }
     }
     layout
   },
