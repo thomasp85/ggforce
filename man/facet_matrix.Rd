@@ -88,11 +88,9 @@ placeholders to map aesthetics to, in order to access the row and column
 data.
 }
 \note{
-Due to the special nature of this faceting it slightly breaks the
-ggplot2 API, in that any positional scale settings are ignored. This is
-because each row and column in the grid will potentially have very different
-scale types and it is not currently possible to have multiple different scale
-specifications in the same plot object.
+Set \code{position} in \verb{scale_x_*()} or \verb{scale_y_*()} to choose the side
+for the axes when \code{alternate.axes = FALSE}. The facet derives the other
+panel scale settings from the data in each row and column.
 }
 \examples{
 # Standard use:
