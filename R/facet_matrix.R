@@ -39,11 +39,9 @@
 #' and will thus not use the y-scale. Removing the y gridlines can indicate
 #' this.
 #'
-#' @note Due to the special nature of this faceting it slightly breaks the
-#' ggplot2 API, in that any positional scale settings are ignored. This is
-#' because each row and column in the grid will potentially have very different
-#' scale types and it is not currently possible to have multiple different scale
-#' specifications in the same plot object.
+#' @note Set `position` in `scale_x_*()` or `scale_y_*()` to choose the side
+#' for the axes when `alternate.axes = FALSE`. The facet derives the other
+#' panel scale settings from the data in each row and column.
 #'
 #' @seealso [geom_autopoint], [geom_autohistogram], [geom_autodensity], and
 #' [position_auto] for geoms and positions that adapts to different positional
@@ -224,6 +222,10 @@ FacetMatrix <- ggproto('FacetMatrix', FacetGrid,
     if (!is.null(y_scale)) {
       scales$y <- params$row_scales
     }
+    if (!params$alternate.axes) {
+      if (!is.null(x_scale)) scales$x <- position_matrix_scales(scales$x, x_scale$position)
+      if (!is.null(y_scale)) scales$y <- position_matrix_scales(scales$y, y_scale$position)
+    }
     scales
   },
   draw_panels = function(self, panels, layout, x_scales, y_scales, ranges, coord, data, theme, params) {
@@ -241,6 +243,13 @@ FacetMatrix <- ggproto('FacetMatrix', FacetGrid,
     ggproto_parent(FacetGrid, self)$draw_panels(panels, layout, x_scales, y_scales, ranges, coord, data, theme, params)
   }
 )
+
+position_matrix_scales <- function(scales, position) {
+  lapply(scales, function(scale) {
+    if (identical(scale$position, position)) return(scale)
+    ggproto(NULL, scale, position = position)
+  })
+}
 
 create_pos_scales <- function(vars, data, env, dim = 'x', alternate = FALSE) {
   positions <- if (dim == 'x') c('bottom', 'top') else c('left', 'right')
