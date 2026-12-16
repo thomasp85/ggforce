@@ -184,6 +184,22 @@ ggplot() +
   geom_ellipse(aes(x0 = 0, y0 = 0, a = 10, b = 3, angle = pi / 4)) +
   coord_fixed()
 
+# Draw part of an ellipse with geom_path(). Sample the angles in radians
+# before rotating the points around the center.
+theta <- seq(pi, 2 * pi, length.out = 100)
+rotation <- pi / 6
+center <- c(0, 0)
+x <- 1.05 * cos(theta)
+y <- 0.1 * sin(theta)
+ellipse_arc <- data.frame(
+  x = center[1] + x * cos(rotation) - y * sin(rotation),
+  y = center[2] + x * sin(rotation) + y * cos(rotation)
+)
+ggplot() +
+  geom_circle(aes(x0 = 0, y0 = 0, r = 1)) +
+  geom_path(aes(x, y), data = ellipse_arc, colour = 'red') +
+  coord_fixed()
+
 # Draw a super ellipse
 ggplot() +
   geom_ellipse(aes(x0 = 0, y0 = 0, a = 6, b = 3, angle = -pi / 3, m1 = 3)) +
