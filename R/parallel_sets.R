@@ -16,6 +16,11 @@
 #' it easier to work with `ggforce` provides a helper [gather_set_data()], which
 #' takes care of the transformation.
 #'
+#' @section Category order:
+#' On vertical axes, the levels of a factor mapped to `split` run from top to
+#' bottom. Set the factor levels in the `y` column returned by
+#' [gather_set_data()] to use that order for the axes, labels, and ribbons.
+#'
 #' @section Aesthetics:
 #' geom_parallel_sets understand the following aesthetics
 #' (required aesthetics are in bold):
@@ -59,6 +64,20 @@
 #'   geom_parallel_sets(aes(fill = Sex), alpha = 0.3, axis.width = 0.1) +
 #'   geom_parallel_sets_axes(axis.width = 0.1) +
 #'   geom_parallel_sets_labels(colour = 'red', angle = 0, nudge_x = 0.1, hjust = 0)
+#'
+#' # Order the categories after gathering
+#' ordered_data <- data.frame(
+#'   first = c('High', 'High', 'Low', 'Medium'),
+#'   second = c('Medium', 'Low', 'High', 'Medium'),
+#'   count = c(3, 1, 2, 2)
+#' )
+#' ordered_data <- gather_set_data(ordered_data, 1:2)
+#' ordered_data$y <- factor(ordered_data$y, levels = c('Low', 'Medium', 'High'))
+#'
+#' ggplot(ordered_data, aes(x, id = id, split = y, value = count)) +
+#'   geom_parallel_sets(aes(fill = first), alpha = 0.3, axis.width = 0.1) +
+#'   geom_parallel_sets_axes(axis.width = 0.1) +
+#'   geom_parallel_sets_labels(colour = 'white')
 NULL
 
 #' @rdname ggforce-extensions
