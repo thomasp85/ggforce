@@ -41,6 +41,7 @@ geom_voronoi_segment(
   asp.ratio = 1,
   show.legend = NA,
   inherit.aes = TRUE,
+  max.radius = NULL,
   ...
 )
 
@@ -58,6 +59,8 @@ geom_delaunay_tile(
   radius = 0,
   show.legend = NA,
   inherit.aes = TRUE,
+  max.length = NULL,
+  max.area = NULL,
   ...
 )
 
@@ -73,6 +76,7 @@ geom_delaunay_segment(
   asp.ratio = 1,
   show.legend = NA,
   inherit.aes = TRUE,
+  max.length = NULL,
   ...
 )
 
@@ -169,16 +173,16 @@ mainly in the context of whether points are collinear. If anomalous errors
 arise, it is possible that these may averted by adjusting the value of eps
 upward or downward.}
 
-\item{max.radius}{The maximum distance a tile can extend from the point of
-origin. Will in effect clip each tile to a circle centered at the point with
-the given radius. If \code{normalize = TRUE} the radius will be given relative to
-the normalized values}
+\item{max.radius}{The maximum distance that a Voronoi tile or segment can
+extend from its generating point. The geometry is clipped to a circle with
+this radius.}
 
 \item{normalize}{Should coordinates be normalized prior to calculations. If
 \code{x} and \code{y} are in wildly different ranges it can lead to
 tesselation and triangulation that seems off when plotted without
 \code{\link[ggplot2:coord_fixed]{ggplot2::coord_fixed()}}. Normalization of coordinates solves this.
-The coordinates are transformed back after calculations.}
+The coordinates are transformed back after calculations. Radius, length,
+and area limits are measured in the normalized coordinates when enabled.}
 
 \item{asp.ratio}{If \code{normalize = TRUE} the x values will be multiplied by this
 amount after normalization.}
@@ -230,6 +234,13 @@ lists which parameters it can accept.
 \code{...}. This can be one of the functions described as
 \link[ggplot2:draw_key]{key glyphs}, to change the display of the layer in the legend.
 }}
+
+\item{max.length}{The maximum side length of a Delaunay triangle. Tiles
+longer than this on any side are omitted. A segment is drawn when it belongs
+to at least one triangle that passes the limit.}
+
+\item{max.area}{The maximum area of a Delaunay triangle. Tiles with larger
+areas are omitted.}
 
 \item{n}{The number of points to create for each segment}
 

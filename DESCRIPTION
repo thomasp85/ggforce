@@ -30,7 +30,7 @@ Imports:
     tweenr (>= 0.1.5),
     gtable,
     rlang,
-    polyclip,
+    polyclip (>= 1.10-0),
     stats,
     grDevices,
     tidyselect,
