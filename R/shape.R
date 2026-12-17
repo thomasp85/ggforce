@@ -34,7 +34,10 @@
 #' value is given as a numeric it will be understood as a proportion of the
 #' plot area width.
 #'
-#' @param radius As `expand` but specifying the corner radius.
+#' @param radius As `expand` but specifying the corner radius. A positive
+#' radius also rounds the legend key. A numeric value is interpreted as a
+#' proportion of the key's smaller dimension. The key radius is limited to
+#' half that dimension.
 #'
 #' @author Thomas Lin Pedersen
 #'
@@ -67,6 +70,25 @@ NULL
 #' @usage NULL
 #' @export
 GeomShape <- ggproto('GeomShape', GeomPolygon,
+  draw_key = function(data, params, size) {
+    key <- ggplot2::draw_key_polygon(data, params, size)
+    radius <- params$radius %||% 0
+    if (as.numeric(radius) <= 0) {
+      return(key)
+    }
+    if (!is.unit(radius)) {
+      radius <- unit(radius, 'snpc')
+    }
+
+    rounded <- grid::roundrectGrob(
+      x = key$x, y = key$y, width = key$width, height = key$height,
+      r = grid::unit.pmin(radius, unit(0.5, 'snpc')),
+      just = key$just, gp = key$gp, vp = key$vp
+    )
+    attr(rounded, 'width') <- attr(key, 'width')
+    attr(rounded, 'height') <- attr(key, 'height')
+    rounded
+  },
   draw_panel = function(data, panel_params, coord, expand = 0, radius = 0) {
     n <- nrow(data)
     if (n == 1 && expand == 0) {

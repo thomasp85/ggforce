@@ -69,7 +69,10 @@ expansion amount. Negative values will result in contraction instead. If the
 value is given as a numeric it will be understood as a proportion of the
 plot area width.}
 
-\item{radius}{As \code{expand} but specifying the corner radius.}
+\item{radius}{As \code{expand} but specifying the corner radius. A positive
+radius also rounds the legend key. A numeric value is interpreted as a
+proportion of the key's smaller dimension. The key radius is limited to
+half that dimension.}
 
 \item{...}{Other arguments passed on to \code{\link[ggplot2:layer]{layer()}}'s \code{params} argument. These
 arguments broadly fall into one of 4 categories below. Notably, further
