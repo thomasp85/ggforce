@@ -68,16 +68,23 @@ NULL
 #' arise, it is possible that these may averted by adjusting the value of eps
 #' upward or downward.
 #'
-#' @param max.radius The maximum distance a tile can extend from the point of
-#' origin. Will in effect clip each tile to a circle centered at the point with
-#' the given radius. If `normalize = TRUE` the radius will be given relative to
-#' the normalized values
+#' @param max.radius The maximum distance that a Voronoi tile or segment can
+#' extend from its generating point. The geometry is clipped to a circle with
+#' this radius.
+#'
+#' @param max.length The maximum side length of a Delaunay triangle. Tiles
+#' longer than this on any side are omitted. A segment is drawn when it belongs
+#' to at least one triangle that passes the limit.
+#'
+#' @param max.area The maximum area of a Delaunay triangle. Tiles with larger
+#' areas are omitted.
 #'
 #' @param normalize Should coordinates be normalized prior to calculations. If
 #' `x` and `y` are in wildly different ranges it can lead to
 #' tesselation and triangulation that seems off when plotted without
 #' [ggplot2::coord_fixed()]. Normalization of coordinates solves this.
-#' The coordinates are transformed back after calculations.
+#' The coordinates are transformed back after calculations. Radius, length,
+#' and area limits are measured in the normalized coordinates when enabled.
 #'
 #' @param asp.ratio If `normalize = TRUE` the x values will be multiplied by this
 #' amount after normalization.
@@ -215,10 +222,11 @@ geom_voronoi_tile <- function(mapping = NULL, data = NULL, stat = 'voronoi_tile'
 StatVoronoiSegment <- ggproto('StatVoronoiSegment', Stat,
   setup_params = function(self, data, params) {
     check_installed('deldir', 'to calculate voronoi tesselation')
+    check_delvor_cap(params$max.radius, 'max.radius')
     params
   },
   compute_group = function(self, data, scales, bound = NULL, eps = 1e-9,
-                           normalize = FALSE, asp.ratio = 1) {
+                           normalize = FALSE, asp.ratio = 1, max.radius = NULL) {
     if (any(duplicated(data[, c('x', 'y')]))) {
       cli::cli_warn('{.fn {snake_class(self)}} is dropping duplicated points')
     }
@@ -237,6 +245,9 @@ StatVoronoiSegment <- ggproto('StatVoronoiSegment', Stat,
     segments <- vor$dirsgs[, 1:5]
     names(segments) <- c('x', 'y', 'xend', 'yend', 'group')
     segments$group <- vor$ind.orig[segments$group]
+    if (!is.null(max.radius)) {
+      segments <- clip_voronoi_segments(segments, data, max.radius)
+    }
     data <- cbind(
       segments[, 1:4],
       data[segments$group, !names(data) %in% c('x', 'y'), drop = FALSE]
@@ -258,12 +269,14 @@ geom_voronoi_segment <- function(mapping = NULL, data = NULL,
                                  stat = 'voronoi_segment', position = 'identity',
                                  na.rm = FALSE, bound = NULL, eps = 1e-9,
                                  normalize = FALSE, asp.ratio = 1,
-                                 show.legend = NA, inherit.aes = TRUE, ...) {
+                                 show.legend = NA, inherit.aes = TRUE,
+                                 max.radius = NULL, ...) {
   layer(
     data = data, mapping = mapping, stat = stat, geom = GeomSegment,
     position = position, show.legend = show.legend, inherit.aes = inherit.aes,
     params = list2(bound = bound, eps = eps, normalize = normalize,
-                  asp.ratio = asp.ratio, na.rm = na.rm, ...)
+                  asp.ratio = asp.ratio, max.radius = max.radius,
+                  na.rm = na.rm, ...)
   )
 }
 
@@ -275,10 +288,13 @@ geom_voronoi_segment <- function(mapping = NULL, data = NULL,
 StatDelaunayTile <- ggproto('StatDelaunayTile', Stat,
   setup_params = function(self, data, params) {
     check_installed('deldir', 'to calculate delaunay triangulation')
+    check_delvor_cap(params$max.length, 'max.length')
+    check_delvor_cap(params$max.area, 'max.area')
     params
   },
   compute_group = function(self, data, scales, bound = NULL, eps = 1e-9,
-                           normalize = FALSE, asp.ratio = 1) {
+                           normalize = FALSE, asp.ratio = 1,
+                           max.length = NULL, max.area = NULL) {
     if (normalize) {
       x_range <- range(data$x, na.rm = TRUE, finite = TRUE)
       y_range <- range(data$y, na.rm = TRUE, finite = TRUE)
@@ -296,7 +312,12 @@ StatDelaunayTile <- ggproto('StatDelaunayTile', Stat,
       vor <- deldir::deldir(d$x, d$y, rw = bound, eps = eps,
                             suppressMsge = TRUE)
       d <- to_triangle(vor)
-      d$group <- paste(data$group[1], '_', match(d$group, unique0(d$group)))
+      if (!is.null(max.length) || !is.null(max.area)) {
+        d <- cap_delaunay_triangles(d, max.length, max.area)
+      }
+      if (nrow(d) > 0) {
+        d$group <- paste(data$group[1], '_', match(d$group, unique0(d$group)))
+      }
       d
     })
     for (i in seq_len(length(data) - 1) + 1) {
@@ -321,12 +342,13 @@ geom_delaunay_tile <- function(mapping = NULL, data = NULL,
                                na.rm = FALSE, bound = NULL, eps = 1e-9,
                                normalize = FALSE, asp.ratio = 1, expand = 0,
                                radius = 0, show.legend = NA, inherit.aes = TRUE,
-                               ...) {
+                               max.length = NULL, max.area = NULL, ...) {
   layer(
     data = data, mapping = mapping, stat = stat, geom = GeomShape,
     position = position, show.legend = show.legend, inherit.aes = inherit.aes,
     params = list2(bound = bound, eps = eps, normalize = normalize,
                   asp.ratio = asp.ratio, expand = expand, radius = radius,
+                  max.length = max.length, max.area = max.area,
                   na.rm = na.rm, ...)
   )
 }
@@ -339,10 +361,11 @@ geom_delaunay_tile <- function(mapping = NULL, data = NULL,
 StatDelaunaySegment <- ggproto('StatDelaunaySegment', Stat,
   setup_params = function(self, data, params) {
     check_installed('deldir', 'to calculate delaunay triangulation')
+    check_delvor_cap(params$max.length, 'max.length')
     params
   },
   compute_group = function(self, data, scales, bound = NULL, eps = 1e-9,
-                           normalize = FALSE, asp.ratio = 1) {
+                           normalize = FALSE, asp.ratio = 1, max.length = NULL) {
     if (any(duplicated(data[, c('x', 'y')]))) {
       cli::cli_warn('{.fn {snake_class(self)}} is dropping duplicated points')
     }
@@ -358,7 +381,16 @@ StatDelaunaySegment <- ggproto('StatDelaunaySegment', Stat,
     }
     vor <- deldir::deldir(data$x, data$y, rw = bound, eps = eps,
                           suppressMsge = TRUE)
-    segments <- vor$delsgs[, 1:5]
+    segments <- vor$delsgs
+    if (!is.null(max.length)) {
+      triangles <- cap_delaunay_triangles(to_triangle(vor), max.length)
+      next_point <- unlist(lapply(split(triangles$point, triangles$group),
+                                  function(point) point[c(2L, 3L, 1L)]),
+                           use.names = FALSE)
+      edges <- delaunay_edge_id(triangles$point, next_point)
+      segments <- segments[delaunay_edge_id(segments$ind1, segments$ind2) %in% edges, ]
+    }
+    segments <- segments[, 1:5]
     names(segments) <- c('x', 'y', 'xend', 'yend', 'group')
     segments$group <- vor$ind.orig[segments$group]
     data <- cbind(
@@ -383,12 +415,12 @@ geom_delaunay_segment <- function(mapping = NULL, data = NULL,
                                   position = 'identity', na.rm = FALSE,
                                   bound = NULL, eps = 1e-9, normalize = FALSE,
                                   asp.ratio = 1, show.legend = NA,
-                                  inherit.aes = TRUE, ...) {
+                                  inherit.aes = TRUE, max.length = NULL, ...) {
   layer(
     data = data, mapping = mapping, stat = stat, geom = GeomSegment,
     position = position, show.legend = show.legend, inherit.aes = inherit.aes,
     params = list2(bound = bound, eps = eps, normalize = normalize, na.rm = na.rm,
-                  asp.ratio = asp.ratio, ...)
+                  asp.ratio = asp.ratio, max.length = max.length, ...)
   )
 }
 
@@ -606,14 +638,72 @@ tri_mat <- function(object) {
   }
   tlist
 }
+check_delvor_cap <- function(limit, arg) {
+  if (is.null(limit)) return(invisible(NULL))
+  if (!is.numeric(limit) || is.complex(limit) || length(limit) != 1L ||
+      !is.finite(limit) || limit < 0) {
+    cli::cli_abort('{.arg {arg}} must be a finite, non-negative number or {.val NULL}.')
+  }
+  invisible(NULL)
+}
+
+cap_delaunay_triangles <- function(triangles, max.length, max.area = NULL) {
+  groups <- split(triangles, triangles$group)
+  keep <- vapply(groups, function(triangle) {
+    x <- triangle$x - triangle$x[1]
+    y <- triangle$y - triangle$y[1]
+    if (!is.null(max.length)) {
+      next_vertex <- c(2L, 3L, 1L)
+      lengths <- sqrt((x - x[next_vertex])^2 + (y - y[next_vertex])^2)
+      if (any(lengths > max.length)) return(FALSE)
+    }
+    if (is.null(max.area)) return(TRUE)
+    area <- abs(x[2] * y[3] - x[3] * y[2]) / 2
+    area <= max.area
+  }, logical(1))
+  triangles[triangles$group %in% names(groups)[keep], , drop = FALSE]
+}
+
+delaunay_edge_id <- function(from, to) {
+  paste(pmin(from, to), pmax(from, to), sep = ':')
+}
+
+voronoi_cap_circle <- function(radius) {
+  p <- seq(0, 2 * pi, length.out = 361)[-361]
+  list(x = cos(p) * radius, y = sin(p) * radius)
+}
+
+clip_voronoi_segments <- function(segments, sites, radius) {
+  if (radius == 0) return(segments[0, , drop = FALSE])
+  circle <- voronoi_cap_circle(radius)
+  clipped <- lapply(seq_len(nrow(segments)), function(i) {
+    segment <- segments[i, , drop = FALSE]
+    x <- c(segment$x, segment$xend)
+    y <- c(segment$y, segment$yend)
+    bound <- list(x = circle$x + sites$x[segment$group],
+                  y = circle$y + sites$y[segment$group])
+    path <- polyclip(list(x = x, y = y), bound, 'intersection', closed = FALSE)
+    if (length(path) == 0) return(NULL)
+    x_new <- path[[1]]$x
+    y_new <- path[[1]]$y
+    ends <- c(1L, length(x_new))
+    # Clipper may reverse the segment, which would reverse an arrow end.
+    if (diff(x) * diff(x_new[ends]) + diff(y) * diff(y_new[ends]) < 0) {
+      ends <- rev(ends)
+    }
+    segment$x <- x_new[ends[1]]
+    segment$y <- y_new[ends[1]]
+    segment$xend <- x_new[ends[2]]
+    segment$yend <- y_new[ends[2]]
+    segment
+  })
+  vec_rbind(!!!clipped, .ptype = segments[0, , drop = FALSE])
+}
+
 #' @importFrom polyclip polyclip
 clip_tiles <- function(tiles, radius, bound) {
   if (is.null(radius) && is.null(bound)) return(tiles)
-  p <- seq(0, 2 * pi, length.out = 361)[-361]
-  circ <- list(
-    x = cos(p) * radius,
-    y = sin(p) * radius
-  )
+  circ <- voronoi_cap_circle(radius)
   dapply(tiles, 'group', function(tile) {
     final_tile <- list(x = tile$x, y = tile$y)
     if (!is.null(radius)) {

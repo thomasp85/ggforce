@@ -1,5 +1,9 @@
 # ggforce (development version)
 
+* `geom_voronoi_segment()` gains radius clipping. `geom_delaunay_tile()`
+  gains triangle side-length and area limits, and `geom_delaunay_segment()`
+  can omit edges of triangles that exceed the side-length limit (#122).
+
 # ggforce 0.6.0
 
 * Fixed a bug in the enclosing ellipse calculation that could return a mirrored
